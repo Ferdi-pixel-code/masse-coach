@@ -97,7 +97,8 @@ nav button.on .ic{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
 #party s{position:absolute;left:50%;top:45%;width:9px;height:16px;border-radius:3px;animation:burst 1.3s cubic-bezier(.1,.7,.4,1) both}
 @keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 @keyframes fade{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){*,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}#splash,#party{animation-delay:1s!important}}
+@media(prefers-reduced-motion:reduce){main *,main *::after,nav *,#msg,#party *{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+#splash:not(.go),#splash:not(.go) *{animation-play-state:paused!important}
 </style>
 </head>
 <body>
@@ -105,6 +106,16 @@ nav button.on .ic{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
   <div class="logo"><span class="wave"></span><span class="wave"></span><svg viewBox="0 0 100 62"><rect class="bar0" x="22" y="26" width="56" height="10" rx="3"/><g class="pl"><rect x="14" y="7" width="12" height="48" rx="5"/></g><g class="pr"><rect x="74" y="7" width="12" height="48" rx="5"/></g><g class="pl o"><rect x="3" y="17" width="9" height="28" rx="4"/></g><g class="pr o"><rect x="88" y="17" width="9" height="28" rx="4"/></g></svg></div>
   <b><i style="--n:0">M</i><i style="--n:1">a</i><i style="--n:2">s</i><i style="--n:3">s</i><i style="--n:4">e</i><i style="--n:5">-</i><i style="--n:6">C</i><i style="--n:7">o</i><i style="--n:8">a</i><i style="--n:9">c</i><i style="--n:10">h</i></b><div class="line"><u></u></div>
 </div>
+<script>
+(()=>{const el=document.getElementById('splash'),copy=el.cloneNode(true);
+  const go=n=>{requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('go')));setTimeout(()=>n.classList.add('go'),700);setTimeout(()=>n.remove(),3800)};
+  addEventListener('load',()=>go(el));setTimeout(()=>go(el),2500);
+  let away=0;document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){away=Date.now();return}
+    if(away&&Date.now()-away>60000&&!document.getElementById('splash')){const n=copy.cloneNode(true);document.body.append(n);go(n)}
+  });
+})();
+</script>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></symbol><symbol id="i-food" viewBox="0 0 24 24"><path d="M3 12h18a9 8 0 0 1-18 0Z"/><path d="M8 8c-1-2 1-3 0-5M12 8c-1-2 1-3 0-5M16 8c-1-2 1-3 0-5"/></symbol><symbol id="i-plan" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></symbol><symbol id="i-gym" viewBox="0 0 24 24"><path d="M8 12h8M5 6.5v11M8 8.5v7M19 6.5v11M16 8.5v7M2.5 10v4M21.5 10v4"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 5-6"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.500 8v8M13.500 8v8M17 8v8"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16zM14 6l4 4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.500 5 5L20 6.500"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.500 4.200 1.1 6.100-5.400-3-5.400 3 1.1-6.100-4.500-4.200 6.100-.8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15L19 12z"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4.500 5M16 6h4c0 3-2 5-4.500 5M12 13v4M8 21h8M9.500 17h5v4h-5z"/></symbol><symbol id="i-shaker" viewBox="0 0 24 24"><path d="M7 8h10l-1.3 13H8.300zM6 5h12v3H6zM10 5V3h4v2M8 13h8"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s7 7.500 7 12a7 7 0 0 1-14 0c0-4.500 7-12 7-12Z"/></symbol></svg>
 <main>
   <section id="t-home"></section>
@@ -298,6 +309,7 @@ function getDetector(){
   }
   return detector;
 }
+const BUILD=5;
 const scanmsg=t=>$('scanmsg').textContent=t;
 function stopScan(){
   run++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -313,17 +325,19 @@ $('bLive').onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
     if(me!==run)return s.getTracks().forEach(t=>t.stop());
     stream=s;video.srcObject=s;await video.play();
-    scanmsg('Strichcode in den Rahmen halten, ca. 15–25 cm Abstand.');
+    try{const tr=s.getVideoTracks()[0],z=tr.getCapabilities?.().zoom;if(z&&z.max>=2)await tr.applyConstraints({advanced:[{zoom:2}]})}catch(e){}
+    let hint='Strichcode in den Rahmen halten, ca. 15–25 cm Abstand.';
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
     let n=0,errors=0;const start=Date.now();
     while(me===run){
       const w=video.videoWidth,h=video.videoHeight;
+      scanmsg(`${hint} (V${BUILD} · Kamera ${w}×${h} · geprüft: ${n})`);
       if(w){
         const full=n++%3===2,cw=full?w:w*.7,ch=full?h:h*.5;
         canvas.width=cw;canvas.height=ch;ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);
         try{const hit=await det.detect(canvas);errors=0;if(me===run&&hit.length)return found(hit[0].rawValue)}
         catch(e){if(++errors>5)throw e}
-        if(Date.now()-start>12000)scanmsg('Noch nichts erkannt: etwas weiter weg, gutes Licht, Packung glatt halten.');
+        if(Date.now()-start>12000)hint='Noch nichts erkannt: weiter weg, gutes Licht, Packung glatt halten.';
       }
       await new Promise(ok=>setTimeout(ok,80));
     }
@@ -529,7 +543,7 @@ function renderHome(){
   <div class="card">${sumHTML()}<button class="pri" data-go="food">+ Essen eintragen</button></div>
   <div class="card"><h2>${d.trained!==undefined?ic('trophy')+'Heute trainiert':ic('gym')+'Nächstes Training'}</h2><p>${esc(DAYS[m.next].n)}</p><div class="row sp"><button data-go="train">Zum Training</button><span class="mu">Diese Woche: ${week} Training${week===1?'':'s'}</span></div></div>
   <div class="card"><h2><svg class="ic" aria-hidden="true"><use href="#i-shaker"/></svg>Supplements</h2><div class="row"><button data-supp="kreatin" class="${d.supps.kreatin?'pri':''}">${ic(d.supps.kreatin?'check':'drop')}Kreatin 5 g</button><button data-supp="whey" class="${d.supps.whey?'pri':''}">${ic(d.supps.whey?'check':'shaker')}Whey Shake</button></div><p class="mu">Kreatin jeden Tag, auch ohne Training. Uhrzeit egal. Beim Whey-Haken wird ein Shake mit Milch (310 kcal) eingetragen.</p></div>
-  <div class="card"><h2>${ic('chart')}Gewicht: ${w} kg</h2><div class="bar"><i style="width:${Math.max(0,Math.min(100,(w-p.weight)/(p.goal-p.weight||1)*100))}%"></i></div><p class="mu">${w>=p.goal?ic('trophy')+' Ziel erreicht!':`Noch ${(p.goal-w).toFixed(1)} kg. Bei 0,5 kg pro Woche etwa ${Math.ceil((p.goal-w)*2)} Wochen.`}</p><button data-go="body">Wiegen & Verlauf</button></div>`;
+  <div class="card"><h2>${ic('chart')}Gewicht: ${w} kg</h2><div class="bar"><i style="width:${Math.max(0,Math.min(100,(w-p.weight)/(p.goal-p.weight||1)*100))}%"></i></div><p class="mu">${w>=p.goal?ic('trophy')+' Ziel erreicht!':`Noch ${(p.goal-w).toFixed(1)} kg. Bei 0,5 kg pro Woche etwa ${Math.ceil((p.goal-w)*2)} Wochen.`}</p><button data-go="body">Wiegen & Verlauf</button></div><p class="mu" style="text-align:center">Version ${BUILD}</p>`;
   animateHome();
 }
 function animateHome(){animate($('t-home'))}
@@ -604,7 +618,7 @@ function show(t){
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 /* Neue Version automatisch laden */
-const VERSION='1798410026';
+const VERSION='1798410248';
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
