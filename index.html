@@ -43,9 +43,21 @@ nav button b{display:block;font-size:20px}nav button.on{color:var(--ac)}
 #reader i{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:3px solid var(--ac);border-radius:12px;pointer-events:none}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
+#splash{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:out .4s ease 1.8s forwards}
+#splash svg{width:170px;fill:var(--ac);animation:lift 1.5s cubic-bezier(.5,0,.3,1.4) both}
+#splash b{font-size:30px;letter-spacing:-.5px;animation:up .5s ease .5s both}
+#splash span{color:var(--mu);animation:up .5s ease .8s both}
+@keyframes lift{0%{transform:translateY(70px) scale(.7);opacity:0}30%{transform:translateY(45px);opacity:1}55%{transform:translateY(50px) scale(1.04,.94)}100%{transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes out{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 </style>
 </head>
 <body>
+<div id="splash" onclick="this.remove()" aria-hidden="true">
+  <svg viewBox="0 0 100 62"><rect x="22" y="26" width="56" height="10" rx="3"/><rect x="14" y="7" width="12" height="48" rx="5"/><rect x="74" y="7" width="12" height="48" rx="5"/><rect x="3" y="17" width="9" height="28" rx="4"/><rect x="88" y="17" width="9" height="28" rx="4"/></svg>
+  <b>Masse-Coach</b><span>Auf geht’s 💪</span>
+</div>
 <main>
   <section id="t-home"></section>
   <section id="t-food" hidden>
