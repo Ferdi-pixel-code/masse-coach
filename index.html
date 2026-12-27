@@ -618,15 +618,15 @@ function show(t){
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 /* Neue Version automatisch laden */
-const VERSION='1798410248';
+const VERSION='1798410443';
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
     const neu=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();
     if(!/^\d+$/.test(neu)||neu<=VERSION||sessionStorage.getItem('upd')===neu||document.activeElement.matches('input,textarea')||stream)return;
     sessionStorage.setItem('upd',neu);
-    await fetch(location.pathname,{cache:'reload'});await fetch('barcode.js',{cache:'reload'});
-    location.reload();
+    await fetch('barcode.js',{cache:'reload'});
+    location.replace(location.pathname+'?v='+neu); /* neue Adresse = kein alter Zwischenspeicher */
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
