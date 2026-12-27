@@ -45,18 +45,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid
 [hidden]{display:none!important}
 .ic{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em;flex:none}
 h2 .ic{color:var(--ac);margin-right:6px}button .ic{margin-right:5px}button .ic:only-child{margin:0}
-#splash{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#1d2416,var(--bg) 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:out .55s cubic-bezier(.7,0,.3,1) 2.3s forwards}
+#splash{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 40%,#1d2416,var(--bg) 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:out 0.30s cubic-bezier(.7,0,.3,1) 1.26s forwards}
 #splash .logo{position:relative;width:220px;height:160px;display:grid;place-items:center}
-#splash svg{width:190px;fill:var(--ac);overflow:visible;animation:lift 1s cubic-bezier(.5,0,.2,1.5) .9s both}
-#splash .bar0{transform-origin:50px 31px;animation:grow .4s cubic-bezier(.3,1.4,.5,1) both}
-#splash .pl{animation:fromL .45s cubic-bezier(.2,1.5,.4,1) .35s both}#splash .pr{animation:fromR .45s cubic-bezier(.2,1.5,.4,1) .35s both}
-#splash .o{animation-delay:.55s}
-#splash .wave{position:absolute;width:120px;height:120px;border:2px solid var(--ac);border-radius:50%;opacity:0;animation:wave .9s ease-out .85s}
-#splash .wave+.wave{animation-delay:1.1s}
+#splash svg{width:190px;fill:var(--ac);overflow:visible;animation:lift 0.55s cubic-bezier(.5,0,.2,1.5) 0.50s both}
+#splash .bar0{transform-origin:50px 31px;animation:grow 0.22s cubic-bezier(.3,1.4,.5,1) both}
+#splash .pl{animation:fromL 0.25s cubic-bezier(.2,1.5,.4,1) 0.19s both}#splash .pr{animation:fromR 0.25s cubic-bezier(.2,1.5,.4,1) 0.19s both}
+#splash .o{animation-delay:0.30s}
+#splash .wave{position:absolute;width:120px;height:120px;border:2px solid var(--ac);border-radius:50%;opacity:0;animation:wave 0.50s ease-out 0.47s}
+#splash .wave+.wave{animation-delay:0.61s}
 #splash b{font-size:34px;letter-spacing:-1px;display:flex}
-#splash b i{font-style:normal;animation:up .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--n)*45ms + .8s)}
+#splash b i{font-style:normal;animation:up 0.28s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--n)*24.75ms + 0.44s)}
 #splash .line{width:160px;height:4px;border-radius:4px;background:#232a1a;overflow:hidden}
-#splash .line u{display:block;height:100%;background:var(--ac);transform-origin:left;animation:grow 1.7s cubic-bezier(.6,0,.3,1) .5s both}
+#splash .line u{display:block;height:100%;background:var(--ac);transform-origin:left;animation:grow 0.94s cubic-bezier(.6,0,.3,1) 0.28s both}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes fromL{from{transform:translateX(-90px);opacity:0}}
 @keyframes fromR{from{transform:translateX(90px);opacity:0}}
@@ -138,7 +138,7 @@ main>section{min-height:75vh}
 </div>
 <script>
 (()=>{const el=document.getElementById('splash'),copy=el.cloneNode(true);
-  const go=n=>{requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('go')));setTimeout(()=>n.classList.add('go'),700);setTimeout(()=>n.remove(),3800)};
+  const go=n=>{requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('go')));setTimeout(()=>n.classList.add('go'),700);setTimeout(()=>n.remove(),2100)};
   addEventListener('load',()=>go(el));setTimeout(()=>go(el),2500);
   let away=0;document.addEventListener('visibilitychange',()=>{
     if(document.hidden){away=Date.now();return}
@@ -348,7 +348,7 @@ function getDetector(){
   }
   return detector;
 }
-const BUILD=8;
+const BUILD=9;
 const scanmsg=t=>$('scanmsg').textContent=t;
 function stopScan(){
   run++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -830,7 +830,7 @@ addEventListener('touchend',()=>{
   if(dir==='x'&&TABS[i]&&(Math.abs(dx)>80||(Math.abs(dx)>35&&Date.now()-t<250))){sw=null;el.style.transform='';go(TABS[i])}else back();
 });
 /* Neue Version automatisch laden */
-const VERSION='1798411255';
+const VERSION='1798411373';
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
