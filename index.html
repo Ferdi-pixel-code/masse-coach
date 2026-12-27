@@ -89,6 +89,14 @@ nav button.on .ic{animation:pop .5s cubic-bezier(.3,1.8,.5,1)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .added{animation:flash .7s ease}@keyframes flash{30%{background:#c6f43233;transform:scale(1.02)}}
 .chart .draw{stroke-dasharray:1;animation:draw 1.2s ease both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* Wasser */
+.bottles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+button.bottle{background:none;border:0;padding:4px 0;color:var(--mu);font-size:12px}
+.bottle svg{display:block;width:100%;max-width:62px;height:118px;margin:0 auto 4px;overflow:visible}
+.bottle .water{transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
+.bottle .wv{animation:wv 2s linear infinite}@keyframes wv{to{transform:translateX(-30px)}}
+.bottle .glass{fill:none;stroke:#6b7480;stroke-width:2}.bottle.full .glass{stroke:var(--blue)}
+.bottle.full{color:var(--blue)}
 /* Training geschafft */
 #party{position:fixed;inset:0;z-index:15;background:#0e1013ee;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fade .3s,out .5s ease 2.2s forwards}
 #party .badge{width:130px;height:130px;border-radius:50%;background:var(--ac);color:#10140a;display:grid;place-items:center;animation:pop .7s cubic-bezier(.3,1.8,.5,1)}
@@ -309,7 +317,7 @@ function getDetector(){
   }
   return detector;
 }
-const BUILD=5;
+const BUILD=6;
 const scanmsg=t=>$('scanmsg').textContent=t;
 function stopScan(){
   run++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -533,6 +541,25 @@ $('sets').onclick=e=>{
 };
 function rollLifts(){const m=doc('meta');let ch=false;for(const [id,p] of Object.entries(m.pending||{}))if(p.date<iso()){m.lifts[id]=p.sets;delete m.pending[id];ch=true}if(ch)save('meta')}
 
+/* ---------- Wasser ---------- */
+const BOTTLE='M22 4h16v12c0 6 16 10 16 24v62a10 10 0 0 1-10 10H16A10 10 0 0 1 6 102V40c0-14 16-18 16-24Z';
+const waterY=ml=>ml>=1000?0:ml>=500?48:112;
+const liter=ml=>(ml/1000).toLocaleString('de-DE')+' l';
+const waterSum=()=>(day().water||[]).reduce((a,b)=>a+(b||0),0);
+const waterText=()=>{const s=waterSum();return s>=3000?`${liter(s)} getrunken. Tagesziel geschafft!`:`${liter(s)} von 3 l · noch ${liter(3000-s)}`};
+function waterCard(){
+  const w=day().water||[];
+  return `<div class="card"><h2>${ic('drop')}Wasser</h2><span class="mu" id="wtext">${waterText()}</span><div class="bottles">`+[0,1,2,3].map(i=>{const ml=w[i]||0;
+    return `<button class="bottle ${ml>=1000?'full':''}" data-bottle="${i}" aria-label="Flasche ${i+1}: ${ml} ml"><svg viewBox="0 0 60 112"><clipPath id="clip${i}"><path d="${BOTTLE}"/></clipPath><g clip-path="url(#clip${i})"><g class="water" style="transform:translateY(${waterY(ml)}px)"><path class="wv" fill="#3f9cf0" d="M0 6q7.500-7 15 0t15 0 15 0 15 0 15 0 15 0V130H0Z"/></g></g><path class="glass" d="${BOTTLE}"/><rect x="21" y="-3" width="18" height="7" rx="2" fill="#6b7480"/></svg><span>${ml?ml+' ml':i===3?'extra':'leer'}</span></button>`}).join('')+`</div><p class="mu">1× tippen = 500 ml, 2× = 1 Liter, 3× = wieder leer.</p></div>`;
+}
+function tapBottle(b){
+  const d=day(),i=+b.dataset.bottle,w=d.water||(d.water=[0,0,0,0]);
+  w[i]=((w[i]||0)+500)%1500;save('day-'+iso());
+  b.querySelector('.water').style.transform=`translateY(${waterY(w[i])}px)`;
+  b.classList.toggle('full',w[i]===1000);b.querySelector('span').textContent=w[i]?w[i]+' ml':i===3?'extra':'leer';
+  b.setAttribute('aria-label',`Flasche ${i+1}: ${w[i]} ml`);$('wtext').textContent=waterText();
+}
+
 /* ---------- Heute ---------- */
 function renderHome(){
   const t=targets(),d=day(),m=doc('meta'),w=lastWeight(),p=doc('profile');
@@ -542,6 +569,7 @@ function renderHome(){
   ${storeNote?`<p class="mu">${esc(storeNote)}</p>`:''}
   <div class="card">${sumHTML()}<button class="pri" data-go="food">+ Essen eintragen</button></div>
   <div class="card"><h2>${d.trained!==undefined?ic('trophy')+'Heute trainiert':ic('gym')+'Nächstes Training'}</h2><p>${esc(DAYS[m.next].n)}</p><div class="row sp"><button data-go="train">Zum Training</button><span class="mu">Diese Woche: ${week} Training${week===1?'':'s'}</span></div></div>
+  ${waterCard()}
   <div class="card"><h2><svg class="ic" aria-hidden="true"><use href="#i-shaker"/></svg>Supplements</h2><div class="row"><button data-supp="kreatin" class="${d.supps.kreatin?'pri':''}">${ic(d.supps.kreatin?'check':'drop')}Kreatin 5 g</button><button data-supp="whey" class="${d.supps.whey?'pri':''}">${ic(d.supps.whey?'check':'shaker')}Whey Shake</button></div><p class="mu">Kreatin jeden Tag, auch ohne Training. Uhrzeit egal. Beim Whey-Haken wird ein Shake mit Milch (310 kcal) eingetragen.</p></div>
   <div class="card"><h2>${ic('chart')}Gewicht: ${w} kg</h2><div class="bar"><i style="width:${Math.max(0,Math.min(100,(w-p.weight)/(p.goal-p.weight||1)*100))}%"></i></div><p class="mu">${w>=p.goal?ic('trophy')+' Ziel erreicht!':`Noch ${(p.goal-w).toFixed(1)} kg. Bei 0,5 kg pro Woche etwa ${Math.ceil((p.goal-w)*2)} Wochen.`}</p><button data-go="body">Wiegen & Verlauf</button></div><p class="mu" style="text-align:center">Version ${BUILD}</p>`;
   animateHome();
@@ -549,6 +577,7 @@ function renderHome(){
 function animateHome(){animate($('t-home'))}
 $('t-home').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.bottle!==undefined)return tapBottle(b);
   if(b.dataset.go)return show(b.dataset.go);
   const s=b.dataset.supp;if(!s)return;
   const d=day();d.supps[s]=!d.supps[s];
@@ -618,7 +647,7 @@ function show(t){
 }
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 /* Neue Version automatisch laden */
-const VERSION='1798410443';
+const VERSION='1798410577';
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
