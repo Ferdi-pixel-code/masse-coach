@@ -38,7 +38,9 @@ nav button b{display:block;font-size:20px}nav button.on{color:var(--ac)}
 .ex{display:block;width:100%;text-align:left;margin-bottom:6px}
 .set{display:grid;grid-template-columns:52px 1fr 1fr 48px;gap:6px;align-items:center;margin-bottom:6px}
 #msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ac);color:#10140a;padding:9px 14px;border-radius:12px;font-weight:600;z-index:9;max-width:92%;display:none}
-#reader{border-radius:12px;overflow:hidden;margin-top:8px}
+#reader{position:relative;border-radius:12px;overflow:hidden;margin-top:8px;background:#000}
+#reader video{display:block;width:100%;height:300px;object-fit:cover}
+#reader i{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:3px solid var(--ac);border-radius:12px;pointer-events:none}
 table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
 [hidden]{display:none!important}
 </style>
@@ -52,8 +54,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid
     <div class="card">
       <h2>📷 Barcode scannen</h2>
       <button class="pri" id="bLive" style="width:100%;font-size:18px;padding:16px">Scannen</button>
-      <div id="reader"></div>
+      <div id="reader" hidden><video id="video" playsinline muted autoplay></video><i></i></div>
+      <p class="mu" id="scanmsg"></p>
       <button id="bStop" hidden style="width:100%;margin-top:8px">Abbrechen</button>
+      <button id="bPhoto" style="width:100%;margin-top:8px">Stattdessen Foto vom Barcode</button>
+      <input type="file" id="fCode" accept="image/*" capture="environment" hidden>
       <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="code" inputmode="numeric" placeholder="oder Nummer eintippen"><button id="bCode">Suchen</button></div>
     </div>
     <div class="card" id="result" hidden></div>
@@ -91,7 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{border-top:1px solid
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="barcode.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -203,17 +208,55 @@ async function lookup(code){
   showResult({n:p.product_name_de||p.product_name||'Produkt',k:r(kcal),p:one(n.proteins_100g),c:one(n.carbohydrates_100g),f:one(n.fat_100g),portion:+p.serving_quantity||100,per100:true,note:'Aus Open Food Facts.'},code);
 }
 $('bCode').onclick=()=>lookup($('code').value);
-let scanner=null,scanning=false;
-async function stopScan(){if(scanner&&scanning){scanning=false;try{await scanner.stop();scanner.clear()}catch(e){}}$('bStop').hidden=true;$('bLive').hidden=false}
+let detector=null,stream=null,run=0;
+function getDetector(){
+  if(!detector){
+    const api=window.BarcodeDetectionAPI;
+    api.prepareZXingModule({overrides:{locateFile:(f,p)=>f.endsWith('.wasm')?new URL(f,location.href).href:p+f}});
+    detector=new api.BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+  }
+  return detector;
+}
+const scanmsg=t=>$('scanmsg').textContent=t;
+function stopScan(){
+  run++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('video').srcObject=null;$('reader').hidden=true;$('bStop').hidden=true;$('bLive').hidden=false;scanmsg('');
+}
 $('bStop').onclick=stopScan;
+function found(code){stopScan();if(navigator.vibrate)navigator.vibrate(80);$('code').value=code;lookup(code)}
 $('bLive').onclick=async()=>{
-  if(typeof Html5Qrcode==='undefined')return toast('Scanner konnte nicht geladen werden');
-  if(scanning)return;
+  stopScan();const me=run,video=$('video');$('result').hidden=true;
+  $('bLive').hidden=true;$('bStop').hidden=false;$('reader').hidden=false;scanmsg('Kamera startet …');
   try{
-    scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E],verbose:false});
-    scanning=true;$('bStop').hidden=false;$('bLive').hidden=true;$('result').hidden=true;
-    await scanner.start({facingMode:'environment'},{fps:12,qrbox:{width:260,height:150}},t=>{if(!scanning)return;stopScan();$('code').value=t;lookup(t)});
-  }catch(e){scanning=false;stopScan();$('reader').innerHTML='';toast('Kamera nicht erlaubt. In den iPhone-Einstellungen für Safari erlauben.')}
+    const det=getDetector();
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(me!==run)return s.getTracks().forEach(t=>t.stop());
+    stream=s;video.srcObject=s;await video.play();
+    scanmsg('Strichcode in den Rahmen halten, ca. 15–25 cm Abstand.');
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    let n=0,errors=0;const start=Date.now();
+    while(me===run){
+      const w=video.videoWidth,h=video.videoHeight;
+      if(w){
+        const full=n++%3===2,cw=full?w:w*.7,ch=full?h:h*.5;
+        canvas.width=cw;canvas.height=ch;ctx.drawImage(video,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);
+        try{const hit=await det.detect(canvas);errors=0;if(me===run&&hit.length)return found(hit[0].rawValue)}
+        catch(e){if(++errors>5)throw e}
+        if(Date.now()-start>12000)scanmsg('Noch nichts erkannt: etwas weiter weg, gutes Licht, Packung glatt halten.');
+      }
+      await new Promise(ok=>setTimeout(ok,80));
+    }
+  }catch(e){
+    if(me!==run)return;stopScan();
+    scanmsg(e&&e.name==='NotAllowedError'?'Kamera nicht erlaubt. iPhone-Einstellungen → Apps → Safari → Kamera → „Erlauben“.':'Scanner-Fehler: '+(e&&(e.name+' '+e.message))+'. Nimm solange „Foto vom Barcode“.');
+  }
+};
+$('bPhoto').onclick=()=>{stopScan();$('fCode').click()};
+$('fCode').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  scanmsg('Lese Foto …');
+  try{const hit=await getDetector().detect(f);if(hit.length)return found(hit[0].rawValue);scanmsg('Kein Barcode erkannt. Näher ran und gerade fotografieren.')}
+  catch(err){scanmsg('Scanner-Fehler: '+err.message)}
 };
 
 /* ---------- Trainingsdaten ---------- */
