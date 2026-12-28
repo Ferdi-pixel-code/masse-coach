@@ -293,27 +293,63 @@ function renderFood(){
   const list=day().food;
   $('log').innerHTML=list.length?list.map((f,i)=>`<div class="item"><div>${esc(f.n)}<div class="mu">${r(f.k)} kcal · P ${r(f.p)} · K ${r(f.c)} · F ${r(f.f)}</div></div><button class="x" data-del="${i}" aria-label="Löschen">${ic('x')}</button></div>`).join(''):'<p class="mu">Noch nichts eingetragen.</p>';
   const mine=Object.values(doc('products').list);
-  $('quick').innerHTML=mine.map(m=>`<button data-prod="${esc(m.code)}">${ic('star')}${esc(m.n)}</button>`).join('')+QUICK.map((q,i)=>`<button data-q="${i}">${esc(q[0])} · ${q[1]}</button>`).join('');
+  $('quick').innerHTML='<button data-egg="1">Eier (Anzahl wählen)</button>'+mine.map(m=>`<button data-prod="${esc(m.code)}">${ic('star')}${esc(m.n)}</button>`).join('')+QUICK.map((q,i)=>`<button data-q="${i}">${esc(q[0])} · ${q[1]}</button>`).join('');
 }
 $('log').onclick=e=>{const i=e.target.closest('[data-del]')?.dataset.del;if(i!==undefined){day().food.splice(+i,1);save('day-'+iso());renderFood()}};
-$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q!==undefined)addFood(...QUICK[+b.dataset.q]);else{const m=doc('products').list[b.dataset.prod];showResult(m,m.code)}};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.egg)showResult({n:'Ei',k:143,p:12.5,c:0.7,f:9.9,egg:true,note:'Größe und Anzahl wählen.'});else if(b.dataset.q!==undefined)addFood(...QUICK[+b.dataset.q]);else{const m=doc('products').list[b.dataset.prod];showResult(m,m.code)}};
 $('bMan').onclick=()=>{const k=num($('mK').value);if(!k)return toast('Bitte Kalorien eingeben');addFood($('mName').value.trim()||'Mahlzeit',k,num($('mP').value),num($('mC').value),num($('mF').value));['mName','mK','mP','mC','mF'].forEach(i=>$(i).value='')};
 
-/* Ergebnis: Werte pro 100 g oder pro Portion, Menge wählbar */
+/* Stückzahlen: Eier nach Größe (essbarer Anteil ohne Schale), sonst Gewicht pro Stück */
+const EGG={S:45,M:52,L:60,XL:68};
+const isEgg=(name,cats=[])=>cats.some(c=>c==='en:eggs'||c==='en:chicken-eggs')||(!cats.length&&/(^|[\s-])([a-zäöü]*eier|ei|eggs?)([\s,]|$)/i.test(name)&&!/nudel|spätzle|likör|salat|waffel|kuchen|schoko/i.test(name));
+const eggSize=t=>((t.match(/(?:größe|gr\.|gewichtsklasse|klasse|size)\s*:?\s*(XL|S|M|L)\b/i)||t.match(/(?:^|[\s(])(XL|S|M|L)(?=[\s),\/]|$)/)||[])[1]||'M').toUpperCase();
+function pieceWeight(name,quantity='',servingText='',serving=0){
+  const multi=String(quantity).match(/\d+\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
+  if(multi)return num(multi[1]);
+  const one=String(servingText).match(/(\d+)?\s*(stück|scheiben?|riegel|becher|dose|flasche|kekse?|piece|slice)/i);
+  if(one&&serving)return Math.round(serving/(+one[1]||1));
+  const known=[[/toast/i,25],[/knäckebrot/i,12],[/brötchen/i,60],[/banane/i,120],[/apfel|äpfel/i,180],[/wrap|tortilla/i,62],[/würstchen|wiener/i,50]].find(k=>k[0].test(name));
+  return known?known[1]:0;
+}
+/* Ergebnis: Werte pro 100 g oder pro Portion, Menge in Gramm oder Stück */
 function showResult(x,code){
   const per100=x.per100!==false,box=$('result');box.hidden=false;
+  const egg=per100&&(x.egg??isEgg(x.n||''));
+  let size=x.size||(egg?eggSize(x.n||''):''),mode=per100?(x.mode||(egg?'piece':'g')):'portion';
+  const piece=x.piece||(egg?EGG[size]:per100?pieceWeight(x.n||''):0);
   box.innerHTML=`<h2>Prüfen & eintragen</h2><p class="mu">${esc(x.note||'')}</p>
   <label>Name<input id="rN" value="${esc(x.n||'')}"></label>
   <p class="mu">Werte ${per100?'pro 100 g / ml':'für die ganze Portion'} (kannst du korrigieren):</p>
   <div class="g4">${[['rK','kcal',x.k],['rP','Protein',x.p],['rC','Kohlenh.',x.c],['rF','Fett',x.f]].map(a=>`<label>${a[1]}<input id="${a[0]}" type="number" inputmode="decimal" value="${+a[2]||0}"></label>`).join('')}</div>
-  <label style="margin-top:8px">${per100?'Gegessene Menge in g / ml':'Anzahl Portionen'}<input id="rG" type="number" inputmode="decimal" value="${per100?(+x.portion||100):1}"></label>
+  ${per100?`<div class="grid" style="margin-top:12px"><button data-mode="g">Gramm / ml</button><button data-mode="piece">Stück</button></div>
+  <div id="boxG"><label style="margin-top:8px">Gegessene Menge in g / ml<input id="rG" type="number" inputmode="decimal" value="${+x.portion||100}"></label></div>
+  <div id="boxP">${egg?`<p class="mu">Eiergröße:</p><div class="g4">${Object.keys(EGG).map(k=>`<button data-size="${k}">${k}</button>`).join('')}</div>`:''}
+    <p class="mu">Anzahl:</p><div class="row" style="flex-wrap:nowrap"><button data-step="-1" aria-label="weniger">−</button><input id="rS" type="number" inputmode="decimal" value="1" aria-label="Anzahl Stück" style="text-align:center"><button data-step="1" aria-label="mehr">+</button></div>
+    <label style="margin-top:8px">1 Stück wiegt (g / ml)<input id="rW" type="number" inputmode="decimal" value="${piece||''}" placeholder="einmal eingeben, wird gemerkt"></label></div>`
+  :`<label style="margin-top:8px">Anzahl Portionen<input id="rS" type="number" inputmode="decimal" value="1"></label>`}
+  <p id="rSum"></p>
   <div class="row" style="margin-top:10px"><button class="pri" id="rAdd">Eintragen</button><button id="rNo">Verwerfen</button></div>`;
+  const factor=()=>mode==='portion'?num($('rS').value):mode==='g'?num($('rG').value)/100:num($('rS').value)*num($('rW').value)/100;
+  const update=()=>{
+    if(per100){$('boxG').hidden=mode!=='g';$('boxP').hidden=mode!=='piece';
+      box.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+      box.querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on',b.dataset.size===size))}
+    const m=factor();$('rSum').innerHTML=m?`<b>= ${r(num($('rK').value)*m)} kcal</b> <span class="mu">· P ${r(num($('rP').value)*m)} g</span>`:'';
+  };
+  box.oninput=update;
+  box.onclick=e=>{const b=e.target.closest('[data-mode],[data-size],[data-step]');if(!b)return;
+    if(b.dataset.mode)mode=b.dataset.mode;
+    if(b.dataset.size){size=b.dataset.size;$('rW').value=EGG[size]}
+    if(b.dataset.step)$('rS').value=Math.max(1,Math.round(num($('rS').value)+ +b.dataset.step));
+    update()};
+  update();
   $('rNo').onclick=()=>box.hidden=true;
   $('rAdd').onclick=()=>{
-    const v={n:$('rN').value.trim()||'Mahlzeit',k:num($('rK').value),p:num($('rP').value),c:num($('rC').value),f:num($('rF').value)},g=num($('rG').value);
-    if(!v.k||!g)return toast('Kalorien und Menge eingeben');
-    if(code){doc('products').list[code]={...v,code,per100:true,portion:g,note:'Aus deinen gespeicherten Produkten.'};save('products')}
-    const m=per100?g/100:g;box.hidden=true;addFood(v.n+(per100?` (${g} g)`:''),v.k*m,v.p*m,v.c*m,v.f*m);
+    const v={n:$('rN').value.trim()||'Mahlzeit',k:num($('rK').value),p:num($('rP').value),c:num($('rC').value),f:num($('rF').value)},m=factor();
+    if(!v.k||!m)return toast(mode==='piece'?'Gib Anzahl und Gewicht pro Stück ein':'Kalorien und Menge eingeben');
+    if(code){doc('products').list[code]={...v,code,per100:true,portion:num($('rG').value)||100,piece:num($('rW').value),mode,size,egg,note:'Aus deinen gespeicherten Produkten.'};save('products')}
+    const amount=mode==='g'?` (${num($('rG').value)} g)`:mode==='piece'?` (${num($('rS').value)} Stück${egg?', '+size:''})`:'';
+    box.hidden=true;addFood(v.n+amount,v.k*m,v.p*m,v.c*m,v.f*m);
   };
   box.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -328,15 +364,17 @@ async function lookup(code){
   const mine=++request,box=$('result');box.hidden=false;box.innerHTML='<p><span class="spin"></span>Suche Produkt …</p>';
   let j;
   try{
-    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=code,product_name,product_name_de,nutriments,serving_quantity`,{signal:AbortSignal.timeout(12000)});
+    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=code,product_name,product_name_de,nutriments,serving_quantity,serving_size,quantity,categories_tags`,{signal:AbortSignal.timeout(12000)});
     if(res.status!==404&&!res.ok)throw new Error(res.status);
     j=await res.json();
   }catch(e){if(mine===request)manual('Die Datenbank ist gerade nicht erreichbar.');return}
   if(mine!==request)return;
-  const p=j.product||{},n=p.nutriments||{},kcal=+n['energy-kcal_100g']||(+n.energy_100g/4.184)||0;
-  if(!kcal)return manual('Dieses Produkt steht nicht in der Datenbank.');
-  const one=v=>Math.round((+v||0)*10)/10;
-  showResult({n:p.product_name_de||p.product_name||'Produkt',k:r(kcal),p:one(n.proteins_100g),c:one(n.carbohydrates_100g),f:one(n.fat_100g),portion:+p.serving_quantity||100,per100:true,note:'Aus Open Food Facts.'},code);
+  const p=j.product||{},n=p.nutriments||{},name=p.product_name_de||p.product_name||'',kcal=+n['energy-kcal_100g']||(+n.energy_100g/4.184)||0;
+  const cats=p.categories_tags||[],egg=isEgg(name,cats);
+  if(!kcal&&!egg)return manual('Dieses Produkt steht nicht in der Datenbank.');
+  const one=v=>Math.round((+v||0)*10)/10,size=egg?eggSize(name+' '+(p.quantity||'')):'';
+  const values=kcal?{k:r(kcal),p:one(n.proteins_100g),c:one(n.carbohydrates_100g),f:one(n.fat_100g),note:'Aus Open Food Facts.'}:{k:143,p:12.5,c:0.7,f:9.9,note:'Ei erkannt. Für dieses Produkt fehlen die Nährwerte, deshalb Standardwerte für Hühnerei.'};
+  showResult({...values,n:name||'Eier',portion:+p.serving_quantity||100,per100:true,egg,size,piece:egg?EGG[size]:pieceWeight(name,p.quantity,p.serving_size,+p.serving_quantity)},code);
 }
 $('bCode').onclick=()=>lookup($('code').value);
 let detector=null,stream=null,run=0;
@@ -348,7 +386,7 @@ function getDetector(){
   }
   return detector;
 }
-const BUILD=9;
+const BUILD=10;
 const scanmsg=t=>$('scanmsg').textContent=t;
 function stopScan(){
   run++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
@@ -830,7 +868,7 @@ addEventListener('touchend',()=>{
   if(dir==='x'&&TABS[i]&&(Math.abs(dx)>80||(Math.abs(dx)>35&&Date.now()-t<250))){sw=null;el.style.transform='';go(TABS[i])}else back();
 });
 /* Neue Version automatisch laden */
-const VERSION='1798411373';
+const VERSION='1798454250';
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
